@@ -1,0 +1,389 @@
+---
+title: "README"
+output:
+  github_document:
+    pandoc_args: ["--wrap=none"]
+always_allow_html: true
+---
+
+```{r setup, include=FALSE}
+knitr::opts_chunk$set(echo = TRUE)
+```
+
+# Exploratory Data Analysis of Wine Quality
+
+## 1. Business Understanding
+
+This project looks at how the chemical properties of wine relate to its quality rating. Factors like acidity, alcohol, and sugar may help explain why some wines receive higher scores than others.
+
+I use the UCI Wine Quality Dataset, which includes Portuguese red and white wines, to look for patterns in these relationships.
+
+I focused on three main research questions:
+
+1. Is higher alcohol content associated with higher wine quality?
+2. Do wines with higher volatile acidity tend to receive lower quality ratings?
+3. Are the characteristics associated with wine quality different for red and white wines?
+
+These questions guide the graphs and statistical tests below.
+
+### Sources
+
+- [UCI Machine Learning Repository: Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality)
+- [Australian Wine Research Institute](https://www.awri.com.au/industry_support/winemaking_resources/laboratory_establishment/scope/)
+- [Wine & Spirit Education Trust: Understanding Acidity in Wine](https://www.wsetglobal.com/news-insights/insight-opinion/understanding-acidity-in-wine)
+
+## 2. Data Understanding
+
+The UCI Wine Quality Dataset contains information on 6,497 Portuguese wines, including 1,599 red wines and 4,898 white wines. Each dataset contains 12 variables: 11 physicochemical characteristics and one wine quality rating.
+
+I first checked the variables, their types, and summary statistics before doing the analysis.
+
+```{r load-data}
+red_wine <- read.csv("winequality-red.csv", sep = ";")
+white_wine <- read.csv("winequality-white.csv", sep = ";")
+
+dim(red_wine)
+dim(white_wine)
+
+names(red_wine)
+
+str(red_wine)
+str(white_wine)
+```
+
+### Variable Descriptions
+
+Both datasets contain the same 12 variables. Eleven variables describe the physicochemical properties of wine, while the quality variable represents a sensory quality rating.
+
+| Variable | Description | Measurement Type |
+|---|---|---|
+| Fixed Acidity | Concentration of nonvolatile acids in wine | Ratio |
+| Volatile Acidity | Concentration of volatile acids, mainly acetic acid | Ratio |
+| Citric Acid | Amount of citric acid present | Ratio |
+| Residual Sugar | Sugar remaining after fermentation | Ratio |
+| Chlorides | Salt concentration in wine | Ratio |
+| Free Sulfur Dioxide | Amount of sulfur dioxide available to protect wine | Ratio |
+| Total Sulfur Dioxide | Total amount of sulfur dioxide present | Ratio |
+| Density | Mass per unit volume of wine | Ratio |
+| pH | Measure of acidity or alkalinity | Interval |
+| Sulphates | Concentration of potassium sulphate | Ratio |
+| Alcohol | Percentage of alcohol by volume | Ratio |
+| Quality | Sensory quality rating on a scale of 0 to 10 | Ordinal |
+
+R stores most variables as numeric values. Quality is stored as an integer, but it is ordinal because the scores have an order.
+
+```{r data-summary}
+colSums(is.na(red_wine))
+colSums(is.na(white_wine))
+
+summary(red_wine)
+summary(white_wine)
+```
+
+### Initial Findings
+
+Neither dataset has missing values, so I did not need to remove observations for missing data.
+
+White wine has a slightly higher average quality score (5.878) than red wine (5.636). White wines also have more residual sugar on average, while red wines have higher volatile acidity. Their average alcohol levels are similar.
+
+These differences are a starting point, but they do not tell us which variables are related to quality.
+
+## 3. Data Preparation
+
+I loaded both files with `read.csv()`, using `sep = ";"` because the CSV files are separated by semicolons.
+
+No missing-value cleaning was needed.
+
+I added a wine type column to each dataset and combined them so I could compare red and white wine.
+
+```{r data-preparation}
+red_wine$wine_type <- "Red"
+white_wine$wine_type <- "White"
+
+wine_data <- rbind(red_wine, white_wine)
+
+wine_data$wine_type <- factor(wine_data$wine_type)
+
+dim(wine_data)
+
+table(wine_data$wine_type)
+
+sum(is.na(wine_data))
+```
+
+## 4. Modeling and Evaluation
+
+I used boxplots and Spearman correlations to explore the relationships between wine quality and chemical characteristics. I also compared correlations across red and white wines.
+
+### 4.1 Alcohol Content and Wine Quality
+
+First, I looked at whether alcohol content increases with quality ratings.
+
+**Hypothesis:** Wines with higher alcohol content are associated with higher quality ratings.
+
+The boxplots show alcohol content at each quality rating for red and white wine.
+
+```{r alcohol-quality-plot, fig.width=10, fig.height=5}
+par(mfrow = c(1, 2))
+
+boxplot(alcohol ~ factor(quality),
+        data = red_wine,
+        main = "Red Wine: Alcohol vs. Quality",
+        xlab = "Wine Quality Rating",
+        ylab = "Alcohol Content (%)",
+        col = "lightcoral")
+
+boxplot(alcohol ~ factor(quality),
+        data = white_wine,
+        main = "White Wine: Alcohol vs. Quality",
+        xlab = "Wine Quality Rating",
+        ylab = "Alcohol Content (%)",
+        col = "lightblue")
+
+par(mfrow = c(1, 1))
+```
+
+### Interpretation of Alcohol Content and Wine Quality
+
+In both plots, higher-rated wines generally have higher median alcohol content. For example, wines rated 7 or 8 tend to have more alcohol than wines rated 5.
+
+There is still overlap between the ratings, so I used a correlation test to check the overall pattern.
+
+```{r alcohol-correlation}
+
+cor.test(red_wine$alcohol, red_wine$quality,
+         method = "spearman", exact = FALSE)
+
+cor.test(white_wine$alcohol, white_wine$quality,
+         method = "spearman", exact = FALSE)
+
+table(red_wine$quality)
+table(white_wine$quality)
+```
+
+### Statistical Test Results
+
+I used Spearman correlation because quality is ordinal and the test does not require normally distributed values or a straight-line relationship.
+
+Alcohol was positively correlated with quality for red wine (rho = 0.479, p < 0.001) and white wine (rho = 0.440, p < 0.001). Both relationships are statistically significant, with a slightly higher correlation for red wine.
+
+This supports the first hypothesis, but it does not mean alcohol causes higher quality ratings.
+
+The variables can be ranked, and the plots suggest a generally increasing pattern. However, the plots cannot confirm monotonicity or whether observations are independent. I used `exact = FALSE` because many wines share the same quality rating, creating ties.
+
+Some ratings have very few wines, especially red wines rated 8 and white wines rated 9, so those boxplots should be interpreted carefully.
+
+### 4.2 Volatile Acidity and Wine Quality
+
+Next, I looked at volatile acidity. High levels can produce vinegar-like smells and flavors, which might relate to lower quality ratings.
+
+**Hypothesis:** Wines with higher volatile acidity tend to receive lower quality ratings.
+
+I compared volatile acidity across quality ratings for both wine types.
+
+```{r volatile-acidity-plot, fig.width=10, fig.height=5}
+par(mfrow = c(1, 2))
+
+boxplot(volatile.acidity ~ factor(quality),
+        data = red_wine,
+        main = "Red Wine: Volatile Acidity vs. Quality",
+        xlab = "Wine Quality Rating",
+        ylab = "Volatile Acidity (g/L)",
+        col = "lightcoral")
+
+boxplot(volatile.acidity ~ factor(quality),
+        data = white_wine,
+        main = "White Wine: Volatile Acidity vs. Quality",
+        xlab = "Wine Quality Rating",
+        ylab = "Volatile Acidity (g/L)",
+        col = "lightblue")
+
+par(mfrow = c(1, 1))
+```
+
+### Interpretation of Volatile Acidity and Wine Quality
+
+Red wines show a fairly clear pattern: lower-rated wines generally have higher volatile acidity, and higher-rated wines tend to have less.
+
+The white wine plot shows a smaller, less consistent difference between ratings.
+
+I tested both relationships with Spearman correlation.
+
+```{r volatile-acidity-correlation}
+
+cor.test(red_wine$volatile.acidity, red_wine$quality,
+         method = "spearman", exact = FALSE)
+
+cor.test(white_wine$volatile.acidity, white_wine$quality,
+         method = "spearman", exact = FALSE)
+```
+
+### Statistical Test Results
+
+Again, I used Spearman correlation because quality is an ordinal rating.
+
+The correlation was negative for both red wines (rho = -0.381, p < 0.001) and white wines (rho = -0.197, p < 0.001). Both were statistically significant.
+
+The negative association is stronger for red wines. I compare the two correlation strengths later in the report.
+
+This supports the second hypothesis, but the results are associations, not proof of cause and effect.
+
+The red wine plot suggests a decreasing pattern, but the white wine pattern is weaker. As with alcohol, independence cannot be verified from these data, and I used approximate p-values because of ties in quality ratings.
+
+### 4.3 Comparing Chemical Characteristics Across Wine Types
+
+Finally, I compared how several chemical characteristics relate to quality in red versus white wines.
+
+**Hypothesis:** The strength and direction of the relationships between chemical characteristics and wine quality differ between red and white wines.
+
+I calculated Spearman correlations for alcohol, volatile acidity, residual sugar, citric acid, sulphates, and chlorides.
+
+The bar chart makes it easier to compare their direction and strength.
+
+```{r wine-type-comparison, fig.width=10, fig.height=6}
+features <- c("alcohol", "volatile.acidity", "residual.sugar",
+              "citric.acid", "sulphates", "chlorides")
+
+red_cor <- sapply(features, function(x) {
+  cor(red_wine[[x]], red_wine$quality, method = "spearman")
+})
+
+white_cor <- sapply(features, function(x) {
+  cor(white_wine[[x]], white_wine$quality, method = "spearman")
+})
+
+comparison <- data.frame(
+  Characteristic = features,
+  Red_Wine = round(red_cor, 3),
+  White_Wine = round(white_cor, 3)
+)
+
+print(comparison, row.names = FALSE)
+
+correlations <- rbind(red_cor, white_cor)
+
+barplot(correlations,
+        beside = TRUE,
+        names.arg = c("Alcohol", "Volatile Acidity",
+                      "Residual Sugar", "Citric Acid",
+                      "Sulphates", "Chlorides"),
+        col = c("lightcoral", "lightblue"),
+        main = "Chemical Characteristics and Wine Quality",
+        ylab = "Spearman Correlation",
+        ylim = c(-0.6, 0.6),
+        las = 2,
+        cex.names = 0.8)
+
+abline(h = 0, lty = 2)
+
+legend("topright",
+       legend = c("Red Wine", "White Wine"),
+       fill = c("lightcoral", "lightblue"))
+```
+
+### Interpretation of Chemical Characteristics Across Wine Types
+
+Alcohol is moderately positively correlated with quality in both types of wine.
+
+Other variables differ more. Volatile acidity is more negatively associated with quality in red wine, while chlorides are more negatively associated with quality in white wine.
+
+Sulphates stand out: they have a moderately positive correlation with quality in red wine, but almost no correlation in white wine. Citric acid also has a weak positive correlation in red wine but very little in white wine.
+
+Residual sugar had little association with quality in either group.
+
+The graph suggests that some associations differ by wine type, but the graph alone does not test those differences.
+
+### Comparing Correlation Strengths
+
+To compare volatile acidity and sulphates more closely, I used bootstrap confidence intervals for the difference between the red and white wine correlations.
+
+```{r bootstrap-comparison}
+set.seed(123)
+
+bootstrap_difference <- function(variable, B = 1000) {
+
+  differences <- numeric(B)
+
+  for (i in 1:B) {
+
+    red_sample <- red_wine[
+      sample(nrow(red_wine), replace = TRUE), ]
+
+    white_sample <- white_wine[
+      sample(nrow(white_wine), replace = TRUE), ]
+
+    red_rho <- cor(red_sample[[variable]],
+                   red_sample$quality,
+                   method = "spearman")
+
+    white_rho <- cor(white_sample[[variable]],
+                     white_sample$quality,
+                     method = "spearman")
+
+    differences[i] <- red_rho - white_rho
+  }
+
+  original_difference <-
+    cor(red_wine[[variable]], red_wine$quality,
+        method = "spearman") -
+    cor(white_wine[[variable]], white_wine$quality,
+        method = "spearman")
+
+  c(Difference = original_difference,
+    Lower_CI = quantile(differences, 0.025),
+    Upper_CI = quantile(differences, 0.975))
+}
+
+bootstrap_difference("volatile.acidity")
+
+bootstrap_difference("sulphates")
+```
+
+### Bootstrap Results and Interpretation
+
+I used 1,000 bootstrap resamples for each variable.
+
+For volatile acidity, the difference (red minus white) was -0.184, with a 95% confidence interval of [-0.231, -0.136]. Since the interval does not include zero, there is evidence that the correlations differ, with a stronger negative relationship in red wines.
+
+For sulphates, the difference was 0.344, with a 95% confidence interval of [0.295, 0.395]. This also excludes zero, suggesting that the positive correlation is stronger for red wines.
+
+The bootstrap estimates uncertainty without assuming normal distributions, but it assumes independent observations within each group. I cannot confirm that assumption from this dataset.
+
+These results support the third hypothesis, although they do not show causation.
+
+## 5. Deployment and Conclusions
+
+This project compared chemical characteristics and quality ratings for 6,497 red and white wines.
+
+Three findings stood out:
+
+First, alcohol content had a moderate positive association with quality for both red and white wines.
+
+Second, volatile acidity had a negative association with quality, particularly for red wines.
+
+Third, sulphates were more positively related to quality in red wine, while chlorides had a stronger negative relationship in white wine. The bootstrap intervals also supported differences between wine types for volatile acidity and sulphates.
+
+### Practical Implications
+
+These patterns may be useful for wine producers when checking quality, especially if they look at red and white wines separately.
+
+Alcohol and volatile acidity are worth monitoring in both types of wine, and sulphates may be especially informative for red wine.
+
+However, changing one of these characteristics would not necessarily cause the wine quality rating to improve.
+
+### Limitations
+
+Quality ratings are based on sensory evaluations, so they are subjective.
+
+The data are observational, so the correlations cannot prove cause and effect. The dataset also does not include factors like grape variety, production methods, or storage conditions.
+
+There are more white wines than red wines in the dataset, and some quality ratings have very few examples.
+
+Finally, the tests assume independent observations, which I cannot check fully from these data.
+
+### Final Conclusion
+
+Overall, alcohol and volatile acidity were associated with wine quality. The strength of the relationships for volatile acidity and sulphates differed between red and white wines.
+
+This is why it makes sense to examine red and white wine separately instead of assuming that every characteristic matters in the same way.
+
