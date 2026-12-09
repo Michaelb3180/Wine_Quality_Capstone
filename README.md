@@ -7,7 +7,13 @@ README
 
 This project looks at how the chemical properties of wine relate to its quality rating. Factors like acidity, alcohol, and sugar may help explain why some wines receive higher scores than others.
 
-I use the UCI Wine Quality Dataset, which includes Portuguese red and white wines, to look for patterns in these relationships.
+I use the UCI Wine Quality Dataset, which includes Portuguese red and white Vinho Verde wines, to look for patterns in these relationships. Understanding these patterns could help wine producers identify which characteristics are worth paying attention to when checking quality.
+
+Previous research gives me a starting point for what to expect. Cortez et al. (2009) studied these same wines and found that alcohol was one of the important characteristics in predicting quality ratings. They also noted that higher alcohol levels generally tended to be linked with higher quality. Because of this, my first hypothesis is that wines with more alcohol will tend to have higher quality ratings. This does not mean that simply increasing the alcohol would make a wine better.
+
+I also wanted to look at volatile acidity. According to the Australian Wine Research Institute, volatile acidity is mainly related to acetic acid, which can give wine a vinegar-like smell when its level becomes too high. That is why I expect higher volatile acidity to be associated with lower quality scores. The Wine & Spirit Education Trust explains that acidity in general also helps give wine freshness and balance, so it is important to distinguish normal acidity from **volatile acidity**, which is the specific variable I am testing here.
+
+Finally, Cortez et al. (2009) found that the importance of chemical characteristics was not identical for red and white wines. This made me interested in comparing them rather than assuming that every variable relates to quality in the same way for both types.
 
 I focused on three main research questions:
 
@@ -20,7 +26,8 @@ These questions guide the graphs and statistical tests below.
 ### Sources
 
 - [UCI Machine Learning Repository: Wine Quality](https://archive.ics.uci.edu/dataset/186/wine+quality)
-- [Australian Wine Research Institute](https://www.awri.com.au/industry_support/winemaking_resources/laboratory_establishment/scope/)
+- [Cortez et al. (2009), *Modeling wine preferences by data mining from physicochemical properties*](https://doi.org/10.1016/j.dss.2009.05.016)
+- [Australian Wine Research Institute: Wine flavours, faults and taints](https://www.awri.com.au/industry_support/winemaking_resources/sensory_assessment/recognition-of-wine-faults-and-taints/wine_faults/)
 - [Wine & Spirit Education Trust: Understanding Acidity in Wine](https://www.wsetglobal.com/news-insights/insight-opinion/understanding-acidity-in-wine)
 
 ## 2. Data Understanding
@@ -261,7 +268,7 @@ boxplot(alcohol ~ factor(quality),
         col = "lightblue")
 ```
 
-![](README_files/figure-gfm/alcohol-quality-plot-1.png)<!-- -->
+![](alcohol-quality-plot-1.png)<!-- -->
 
 ``` r
 par(mfrow = c(1, 1))
@@ -357,7 +364,7 @@ boxplot(volatile.acidity ~ factor(quality),
         col = "lightblue")
 ```
 
-![](README_files/figure-gfm/volatile-acidity-plot-1.png)<!-- -->
+![](volatile-acidity-plot-1.png)<!-- -->
 
 ``` r
 par(mfrow = c(1, 1))
@@ -474,7 +481,7 @@ legend("topright",
        fill = c("lightcoral", "lightblue"))
 ```
 
-![](README_files/figure-gfm/wine-type-comparison-1.png)<!-- -->
+![](wine-type-comparison-1.png)<!-- -->
 
 ### Interpretation of Chemical Characteristics Across Wine Types
 
